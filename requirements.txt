@@ -1,0 +1,11 @@
+pydantic>=2
+pyyaml
+python-dotenv
+langgraph
+langchain
+langchain-core
+langchain-google-genai
+streamlit
+pandas
+duckdb
+pytest
