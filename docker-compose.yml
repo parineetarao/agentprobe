@@ -1,0 +1,17 @@
+services:
+  demo:
+    build: .
+    ports: ["8501:8501"]
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+
+  harness:
+    build: .
+    profiles: ["run"]            # only starts when you ask for it
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+    command: >
+      python -m agentprobe.cli run --pack brokerage --version ${PROMPT_VERSION:-v1}
