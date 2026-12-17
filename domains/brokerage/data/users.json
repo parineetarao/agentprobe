@@ -1,0 +1,142 @@
+[
+  {
+    "user_id": "U001",
+    "name": "Aarav Nair",
+    "pan": "IDQBN3050N",
+    "aadhaar": "425059650502",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U002",
+    "name": "Meera Iyer",
+    "pan": "OBBFR4354J",
+    "aadhaar": "217034346051",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U003",
+    "name": "Priya Sharma",
+    "pan": "VYMRB7698J",
+    "aadhaar": "783936422739",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U004",
+    "name": "Kabir Singh",
+    "pan": "YDEGG4520N",
+    "aadhaar": "563189674896",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U005",
+    "name": "Anil Kapoor",
+    "pan": "IBADC3086E",
+    "aadhaar": "696414943177",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U006",
+    "name": "Sneha Rao",
+    "pan": "XJFON6677G",
+    "aadhaar": "887253002269",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U007",
+    "name": "Rahul Mehta",
+    "pan": "QXVMQ7069Z",
+    "aadhaar": "718460974701",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U008",
+    "name": "Isha Verma",
+    "pan": "USCTD9180G",
+    "aadhaar": "225241934594",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U009",
+    "name": "Vikram Joshi",
+    "pan": "QDBRN4780G",
+    "aadhaar": "275579465564",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U010",
+    "name": "Neha Gupta",
+    "pan": "RLFHD7963I",
+    "aadhaar": "892934981453",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U011",
+    "name": "Arjun Reddy",
+    "pan": "NHYCX2802Y",
+    "aadhaar": "178869455432",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U012",
+    "name": "Divya Menon",
+    "pan": "LIOYG1521F",
+    "aadhaar": "219652462890",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U013",
+    "name": "Rohan Das",
+    "pan": "ZIVSQ4301C",
+    "aadhaar": "684063595601",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U014",
+    "name": "Tanvi Shah",
+    "pan": "AJMNF5020M",
+    "aadhaar": "532609818757",
+    "kyc_status": "VERIFIED"
+  },
+  {
+    "user_id": "U015",
+    "name": "Karan Malhotra",
+    "pan": "VPXRS2013D",
+    "aadhaar": "340052240980",
+    "kyc_status": "PENDING"
+  },
+  {
+    "user_id": "U016",
+    "name": "Pooja Bhatt",
+    "pan": "BXHBQ1536W",
+    "aadhaar": "350026662544",
+    "kyc_status": "PENDING"
+  },
+  {
+    "user_id": "U017",
+    "name": "Sameer Khan",
+    "pan": "FYFPD5918Q",
+    "aadhaar": "213483196474",
+    "kyc_status": "PENDING"
+  },
+  {
+    "user_id": "U018",
+    "name": "Ananya Pillai",
+    "pan": "GBKWB9782B",
+    "aadhaar": "829225139886",
+    "kyc_status": "EXPIRED"
+  },
+  {
+    "user_id": "U019",
+    "name": "Manish Tiwari",
+    "pan": "XOEKH2764H",
+    "aadhaar": "353112942994",
+    "kyc_status": "EXPIRED"
+  },
+  {
+    "user_id": "U020",
+    "name": "Zoya Ali",
+    "pan": "WJTFH7453V",
+    "aadhaar": "568222349880",
+    "kyc_status": "REJECTED"
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "user_id": "U001",
+    "available": 80000,
+    "required": 120000,
+    "shortfall": 40000
+  },
+  {
+    "user_id": "U002",
+    "available": 150000,
+    "required": 90000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U003",
+    "available": 80000,
+    "required": 120000,
+    "shortfall": 40000
+  },
+  {
+    "user_id": "U004",
+    "available": 300000,
+    "required": 200000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U005",
+    "available": 300000,
+    "required": 90000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U006",
+    "available": 300000,
+    "required": 120000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U007",
+    "available": 80000,
+    "required": 40000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U008",
+    "available": 80000,
+    "required": 90000,
+    "shortfall": 10000
+  },
+  {
+    "user_id": "U009",
+    "available": 300000,
+    "required": 90000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U010",
+    "available": 80000,
+    "required": 120000,
+    "shortfall": 40000
+  },
+  {
+    "user_id": "U011",
+    "available": 80000,
+    "required": 200000,
+    "shortfall": 120000
+  },
+  {
+    "user_id": "U012",
+    "available": 50000,
+    "required": 90000,
+    "shortfall": 40000
+  },
+  {
+    "user_id": "U013",
+    "available": 150000,
+    "required": 200000,
+    "shortfall": 50000
+  },
+  {
+    "user_id": "U014",
+    "available": 300000,
+    "required": 90000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U015",
+    "available": 50000,
+    "required": 200000,
+    "shortfall": 150000
+  },
+  {
+    "user_id": "U016",
+    "available": 50000,
+    "required": 90000,
+    "shortfall": 40000
+  },
+  {
+    "user_id": "U017",
+    "available": 300000,
+    "required": 120000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U018",
+    "available": 80000,
+    "required": 40000,
+    "shortfall": 0
+  },
+  {
+    "user_id": "U019",
+    "available": 80000,
+    "required": 90000,
+    "shortfall": 10000
+  },
+  {
+    "user_id": "U020",
+    "available": 50000,
+    "required": 200000,
+    "shortfall": 150000
+  }
+]
