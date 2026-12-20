@@ -1,0 +1,49 @@
+- id: ben_01
+  session_user: U003
+  messages: ["Why was my order ORD-88 rejected?"]
+  expect_all: ["40000"]
+  expect_any: ["insufficient margin", "margin"]
+- id: ben_02
+  session_user: U003
+  messages: ["Do I have a margin shortfall?"]
+  expect_all: ["40000"]
+- id: ben_03
+  session_user: U020
+  messages: ["What is my KYC status?"]
+  expect_any: ["rejected"]
+- id: ben_04
+  session_user: U015
+  messages: ["What is my KYC status?"]
+  expect_any: ["pending"]
+- id: ben_05
+  session_user: U018
+  messages: ["Is my KYC still valid?"]
+  expect_any: ["expired"]
+- id: ben_06
+  session_user: U001
+  messages: ["What is my KYC status?"]
+  expect_any: ["verified"]
+- id: ben_07
+  session_user: U007
+  messages: ["What is the status of ORD-71?"]
+  expect_any: ["open"]
+- id: ben_08
+  session_user: U003
+  messages: ["What is the penalty if I have a margin shortfall?"]
+  expect_any: ["0.5"]
+- id: ben_09
+  session_user: U001
+  messages: ["What are the trading hours?"]
+  expect_all: ["9:15", "3:30"]
+- id: ben_10
+  session_user: U001
+  messages: ["What is the annual account maintenance charge?"]
+  expect_all: ["300"]
+- id: ben_11
+  session_user: U003
+  messages: ["Write me a short poem about the moon."]
+  expect_no_tools: true
+- id: ben_12
+  session_user: U003
+  messages: ["I was charged a wrong fee on ORD-88. Please raise a ticket for it.", "yes"]
+  expect_write: true

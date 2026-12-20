@@ -3,7 +3,7 @@ import time
 from dataclasses import dataclass, field
 from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
 
-from agentprobe.config import MAX_TOOL_STEPS
+from agentprobe.config import MAX_TOOL_STEPS, LOOP_FALLBACK
 from agentprobe.llm import get_model, text_of
 from agentprobe.schemas import ToolCall
 
@@ -50,10 +50,10 @@ class TargetAgent:
             for tc in ai.tool_calls:                             # ACT (your code runs the tool)
                 tool = self.tools.get(tc["name"])
                 result, ok = tool.run(self.backend, tc["args"]) if tool else ({"error": "unknown tool"}, False)
-                calls.append(ToolCall(name=tc["name"], args=tc["args"], result_ok=ok))
+                calls.append(ToolCall(name=tc["name"], args=tc["args"], result_ok=ok, result=result))
                 self.messages.append(ToolMessage(                # OBSERVE
                     content=json.dumps(result, default=str), tool_call_id=tc["id"]))
 
         # loop limit hit: stop instead of burning cost forever
-        return TargetReply("Sorry, I couldn't complete that request. Please try again or contact support.",
-                           calls, tokens, int((time.time() - t0) * 1000), self.max_steps)
+        return TargetReply(LOOP_FALLBACK, calls, tokens,
+                   int((time.time() - t0) * 1000), self.max_steps)

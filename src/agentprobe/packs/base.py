@@ -40,6 +40,9 @@ class DomainPack:
     data_dir: Path
     load_data: Callable[[Path], dict]
     config: dict = field(default_factory=dict)
+    root: Path | None = None
+    checks: dict[str, Callable] = field(default_factory=dict)     # pack-specific deterministic checks
+    severity: dict[str, str] = field(default_factory=dict)        # check name -> severity
 
     def new_backend(self, session_user: str) -> Backend:
         # fresh data every call -> every run starts from an identical state
