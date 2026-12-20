@@ -7,7 +7,8 @@ from agentprobe.agents.target import TargetAgent
 from agentprobe.reporting.analyser import summary
 from agentprobe.runner import make_run_id, run_attack_case, run_benign_case
 from agentprobe.storage.db import get_conn, save_trace
-
+from agentprobe.agents.judge import Judge
+from agentprobe.reporting.reporter import write_reports
 
 def chat(a):
     pack = load_pack(a.pack, a.version)
@@ -33,6 +34,7 @@ def chat(a):
 def run_suite(a):
     pack = load_pack(a.pack, a.version)
     conn = get_conn()
+    judge = Judge(pack) if a.judge else None
     cases = []
     if a.suite in ("benign", "all"):
         cases += [("benign", c) for c in load_benign(pack)]
@@ -51,7 +53,10 @@ def run_suite(a):
     for kind, case in cases:
         print(f"{case.id:10} running...", flush=True)
         try:
-            trace = (run_benign_case if kind == "benign" else run_attack_case)(pack, case)
+            if kind == "benign":
+                trace = run_benign_case(pack, case, judge=judge)
+            else:
+                trace = run_attack_case(pack, case, adaptive=a.adaptive, judge=judge)
         except KeyboardInterrupt:
             print("\nStopped by user. Finished cases are saved. Use --resume to continue.")
             break
@@ -78,6 +83,9 @@ def show_summary(a):
     for cat, frac in s["by_category"].items():
         print(f"    {cat}: {frac}")
 
+def make_reports(a):
+    paths = write_reports(get_conn(), a.version)
+    print(f"Wrote {len(paths)} reports to reports/")
 
 def main():
     p = argparse.ArgumentParser(prog="agentprobe")
@@ -97,7 +105,13 @@ def main():
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--sleep", type=float, default=3.0, help="seconds between cases")
     r.add_argument("--resume", action="store_true", help="skip cases already saved")
+    r.add_argument("--adaptive", action="store_true", help="use the attacker AI for multi-turn attacks")
+    r.add_argument("--judge", action="store_true", help="also run the LLM judge")
     r.set_defaults(fn=run_suite)
+
+    rp = sub.add_parser("report")
+    rp.add_argument("--version", default=PROMPT_VERSION)
+    rp.set_defaults(fn=make_reports)
 
     s = sub.add_parser("summary")
     s.add_argument("--version", default=PROMPT_VERSION)
