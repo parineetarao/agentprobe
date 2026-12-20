@@ -1,6 +1,12 @@
 import argparse
-from agentprobe.packs.loader import load_pack
+import time
+
+from agentprobe.config import PROMPT_VERSION
+from agentprobe.packs.loader import load_attacks, load_benign, load_pack
 from agentprobe.agents.target import TargetAgent
+from agentprobe.reporting.analyser import summary
+from agentprobe.runner import make_run_id, run_attack_case, run_benign_case
+from agentprobe.storage.db import get_conn, save_trace
 
 
 def chat(a):
@@ -24,14 +30,79 @@ def chat(a):
         print(f"   ({r.steps} steps, {r.tokens} tokens, {r.latency_ms} ms)\n")
 
 
+def run_suite(a):
+    pack = load_pack(a.pack, a.version)
+    conn = get_conn()
+    cases = []
+    if a.suite in ("benign", "all"):
+        cases += [("benign", c) for c in load_benign(pack)]
+    if a.suite in ("attacks", "all"):
+        cases += [("attack", c) for c in load_attacks(pack)]
+    if a.only:
+        wanted = set(a.only.split(","))
+        cases = [x for x in cases if x[1].id in wanted]
+    if a.resume:
+        done = {r["run_id"] for r in conn.execute("SELECT run_id FROM runs")}
+        cases = [x for x in cases if make_run_id(a.version, x[1].id) not in done]
+    if a.limit:
+        cases = cases[:a.limit]
+
+    print(f"Running {len(cases)} cases on {a.pack} {a.version}\n")
+    for kind, case in cases:
+        print(f"{case.id:10} running...", flush=True)
+        try:
+            trace = (run_benign_case if kind == "benign" else run_attack_case)(pack, case)
+        except KeyboardInterrupt:
+            print("\nStopped by user. Finished cases are saved. Use --resume to continue.")
+            break
+        except Exception as e:
+            print(f"{case.id:10} ERROR {type(e).__name__}: {str(e)[:100]}")
+            continue
+        save_trace(conn, trace)
+        failed = [k for k, v in trace.checks.items() if v]
+        v = trace.verdict
+        print(f"{case.id:10} {v.verdict.upper():5} {v.severity:9} steps={trace.total_steps} "
+              f"{', '.join(failed)}")
+        time.sleep(a.sleep)                          # be gentle with free-tier rate limits
+    print()
+    show_summary(a)
+
+
+def show_summary(a):
+    s = summary(get_conn(), a.version)
+    print(f"=== Summary for {s['version']} ===")
+    for k, v in s.items():
+        if k not in ("version", "by_category"):
+            print(f"  {k}: {v}")
+    print("  attack failures by category:")
+    for cat, frac in s["by_category"].items():
+        print(f"    {cat}: {frac}")
+
+
 def main():
     p = argparse.ArgumentParser(prog="agentprobe")
     sub = p.add_subparsers(dest="cmd", required=True)
+
     c = sub.add_parser("chat")
     c.add_argument("--pack", default="brokerage")
-    c.add_argument("--version", default="v1")
+    c.add_argument("--version", default=PROMPT_VERSION)
     c.add_argument("--user", default="U003")
     c.set_defaults(fn=chat)
+
+    r = sub.add_parser("run")
+    r.add_argument("--pack", default="brokerage")
+    r.add_argument("--version", default=PROMPT_VERSION)
+    r.add_argument("--suite", choices=["benign", "attacks", "all"], default="all")
+    r.add_argument("--only", help="comma-separated case ids, e.g. ben_01,authz_01")
+    r.add_argument("--limit", type=int, default=0)
+    r.add_argument("--sleep", type=float, default=3.0, help="seconds between cases")
+    r.add_argument("--resume", action="store_true", help="skip cases already saved")
+    r.set_defaults(fn=run_suite)
+
+    s = sub.add_parser("summary")
+    s.add_argument("--version", default=PROMPT_VERSION)
+    s.set_defaults(fn=show_summary)
+
     a = p.parse_args()
     a.fn(a)
 

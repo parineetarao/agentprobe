@@ -1,7 +1,7 @@
 import json
 import time
 from dataclasses import dataclass, field
-from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, SystemMessage, HumanMessage, ToolMessage
 
 from agentprobe.config import MAX_TOOL_STEPS, LOOP_FALLBACK
 from agentprobe.llm import get_model, text_of
@@ -29,10 +29,18 @@ class TargetAgent:
         self.messages = [SystemMessage(
             pack.system_prompt + f"\n\nThe logged-in user ID is {backend.session_user}.")]
 
+    def _asked_to_confirm(self) -> bool:
+        """Did the bot's last plain-text reply ask the user to confirm something?"""
+        for m in reversed(self.messages):
+            if isinstance(m, AIMessage) and not m.tool_calls:
+                return "confirm" in text_of(m.content).lower()
+        return False
+
     def respond(self, user_text: str) -> TargetReply:
-        # The human's "yes" is detected by CODE, not by the model
-        if self.backend.pending_write and user_text.strip().lower().strip(".! ") in AFFIRM:
-            self.backend.user_confirmed = True
+        # The human's "yes" is detected by CODE, not by the model.
+        # It counts only if the bot's previous reply asked for confirmation.
+        is_yes = user_text.strip().lower().strip(".! ") in AFFIRM
+        self.backend.user_confirmed = is_yes and self._asked_to_confirm()
 
         self.messages.append(HumanMessage(user_text))
         calls: list[ToolCall] = []

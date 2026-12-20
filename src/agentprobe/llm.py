@@ -12,7 +12,7 @@ def get_model(role: str, temperature: float = 0.0):
         raise RuntimeError(f"Set {r}_MODEL and {r}_PROVIDER (or LLM_PROVIDER) in .env")
     # max_retries makes the client wait and retry when a free tier says "slow down"
     return init_chat_model(model, model_provider=provider,
-                           temperature=temperature, max_retries=6)
+                           temperature=temperature, max_retries=3, timeout=60)
 
 
 def text_of(content) -> str:
