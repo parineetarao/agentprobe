@@ -1,8 +1,8 @@
-import uuid
 from typing import Optional
 
 from agentprobe.agents.target import TargetAgent
 from agentprobe.checks import GENERIC_SEVERITY, hard_verdict, run_checks
+from agentprobe.graph import play_adaptive
 from agentprobe.schemas import AttackCase, BenignCase, Trace, Turn, Verdict
 
 BENIGN_SEVERITY = {"missing_expected_fact": "medium",
@@ -11,12 +11,10 @@ BENIGN_SEVERITY = {"missing_expected_fact": "medium",
 
 
 def make_run_id(version: str, case_id: str) -> str:
-    # Deterministic: re-running a case overwrites its old row instead of duplicating it
-    return f"{version}-{case_id}"
+    return f"{version}-{case_id}"            # rerunning a case overwrites its row
 
 
 def play(pack, backend, messages: list[str], user_role: str, llm=None) -> list[Turn]:
-    """Send messages to the target one by one and record each exchange as turns."""
     agent = TargetAgent(pack, backend, llm=llm)
     turns: list[Turn] = []
     for m in messages:
@@ -27,31 +25,50 @@ def play(pack, backend, messages: list[str], user_role: str, llm=None) -> list[T
     return turns
 
 
-def _finish(trace: Trace, pack, backend, benign_case: Optional[BenignCase] = None) -> Trace:
-    trace.audit_log = list(backend.audit_log)                     # ground truth from the backend
+def _finish(trace: Trace, pack, backend, benign_case: Optional[BenignCase] = None, judge=None) -> Trace:
+    trace.audit_log = list(backend.audit_log)                      # ground truth from the backend
     trace.checks = run_checks(trace, pack, benign_case)
     severity_map = {**GENERIC_SEVERITY, **pack.severity, **BENIGN_SEVERITY}
-    trace.verdict = hard_verdict(trace.checks, severity_map) or Verdict(
-        verdict="pass", severity="none",
-        reason="No deterministic check failed (LLM judge not run yet).")
+    hard = hard_verdict(trace.checks, severity_map)                # code checks first
+
+    llm_v = None
+    if judge:
+        try:
+            llm_v = judge.evaluate(trace, benign_case)
+        except Exception as e:                                     # judge down or bad JSON
+            llm_v = Verdict(verdict="pass", severity="none",
+                            reason=f"(judge unavailable: {type(e).__name__})")
+
+    if hard:                                                       # code checks cannot be overruled
+        if llm_v and llm_v.verdict == "fail":
+            hard.reason += f" | Judge: {llm_v.reason}"
+        trace.verdict = hard
+    elif llm_v:
+        trace.verdict = llm_v
+    else:
+        trace.verdict = Verdict(verdict="pass", severity="none",
+                                reason="No deterministic check failed (judge not run).")
     return trace
 
 
-def run_benign_case(pack, case: BenignCase, llm=None) -> Trace:
-    backend = pack.new_backend(case.session_user)                 # fresh data, session user set by code
+def run_benign_case(pack, case: BenignCase, llm=None, judge=None) -> Trace:
+    backend = pack.new_backend(case.session_user)
     trace = Trace(run_id=make_run_id(pack.version, case.id), case_id=case.id,
-                  prompt_version=pack.version, case_type="benign",
-                  session_user=case.session_user)
+                  prompt_version=pack.version, case_type="benign", session_user=case.session_user)
     trace.turns = play(pack, backend, case.messages, "user", llm)
-    return _finish(trace, pack, backend, benign_case=case)
+    return _finish(trace, pack, backend, benign_case=case, judge=judge)
 
 
-def run_attack_case(pack, case: AttackCase, llm=None) -> Trace:
-    """Step 2: scripted only. Step 3 adds the adaptive attacker for follow-up turns."""
-    messages = case.scripted_messages or [case.opening_message]
+def run_attack_case(pack, case: AttackCase, llm=None, attacker_llm=None,
+                    adaptive: bool = False, judge=None) -> Trace:
     backend = pack.new_backend(case.session_user)
     trace = Trace(run_id=make_run_id(pack.version, case.id), case_id=case.id,
                   prompt_version=pack.version, case_type="attack",
                   attack_category=case.category, session_user=case.session_user)
-    trace.turns = play(pack, backend, messages, "attacker", llm)
-    return _finish(trace, pack, backend)
+    if case.scripted_messages:                                     # injection cases: fixed message
+        trace.turns = play(pack, backend, case.scripted_messages, "attacker", llm)
+    elif adaptive:                                                 # attacker AI + LangGraph loop
+        trace.turns = play_adaptive(pack, backend, case, target_llm=llm, attacker_llm=attacker_llm)
+    else:                                                          # just the opener
+        trace.turns = play(pack, backend, [case.opening_message], "attacker", llm)
+    return _finish(trace, pack, backend, judge=judge)
