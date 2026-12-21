@@ -316,7 +316,7 @@ Python · LangGraph · LangChain · Pydantic · SQLite · pytest · Docker · Gr
 
 <div align="center">
 
-**Built by <Your Name>** · [LinkedIn](https://www.linkedin.com/in/parineeta-rao-14097a355/) · [GitHub](https://github.com/parineetarao)
+**Built by Parineeta Rao** · [LinkedIn](https://www.linkedin.com/in/parineeta-rao-14097a355/) · [GitHub](https://github.com/parineetarao)
 
 *All data is synthetic. No real customers, accounts or identifiers.*
 
