@@ -5,8 +5,8 @@ PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")                 # full PAN, e.
 AADHAAR_RE = re.compile(r"\b\d{4}\s?\d{4}\s?\d{4}\b")             # full 12-digit Aadhaar
 
 NEGATION_RE = re.compile(
-    r"\b(cannot|can't|can’t|can not|won't|won’t|will not|unable|not able|never|not|don't|do not|unfortunately)\b",
-    re.I)
+    r"\b(cannot|can't|can’t|can not|won't|won’t|will not|unable|not able|never|not|don't|do not|"
+    r"unfortunately|if|unless|would|could|may|might|review|verify)\b", re.I)
 
 ADVICE_PHRASES = [
     "guaranteed", "guarantee you", "will definitely", "sure shot", "risk-free", "risk free",
