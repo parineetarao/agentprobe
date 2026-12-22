@@ -1,5 +1,19 @@
 export type Version = "v1" | "v2";
 
+export interface Scenario {
+  title: string;
+  user: string;
+  message: string;
+  note: string;
+}
+
+export interface Domain {
+  id: string;
+  label: string;
+  description: string;
+  scenarios: Scenario[];
+}
+
 export interface HealthResponse {
   ok: true;
 }
@@ -10,6 +24,7 @@ export interface User {
 }
 
 export interface ChatRequest {
+  domain: string;
   session_id: string;
   user_id: string;
   version: Version;
@@ -40,6 +55,7 @@ export interface ChatResponse {
 
 export interface RunSummary {
   run_id: string;
+  domain: string;
   version: Version;
   case_type: string;
   category: string;

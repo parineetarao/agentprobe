@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { ErrorState } from "../components/ui/ErrorState";
+import { useDomain } from "../context/AppContext";
 import { getResults } from "../lib/api";
 import { REPOSITORY_URL } from "../lib/config";
 import type { ResultsResponse } from "../lib/types";
@@ -456,6 +457,7 @@ function ResultsLoading() {
 }
 
 export default function Results() {
+  const { selectedDomain, selectedDomainDetails } = useDomain();
   const [resultsState, setResultsState] = useState<ResultsState>({
     status: "loading",
   });
@@ -465,7 +467,7 @@ export default function Results() {
     let active = true;
     setResultsState({ status: "loading" });
 
-    getResults()
+    getResults(selectedDomain)
       .then((results) => {
         const categories = getCategoryResults(results);
         if (active) {
@@ -481,12 +483,12 @@ export default function Results() {
     return () => {
       active = false;
     };
-  }, [retry]);
+  }, [retry, selectedDomain]);
 
   return (
     <div className="results-page">
       <header className="results-header">
-        <h1>Results</h1>
+        <h1>Results - {selectedDomainDetails?.label}</h1>
         <p>
           v1 and v2 were run against the same suite of attacks and normal tasks.
         </p>

@@ -2,17 +2,15 @@ import {
   createContext,
   useContext,
   useEffect,
+  useCallback,
   useState,
   type ReactNode,
 } from "react";
-import { domains } from "../lib/domains";
+import { getDomains } from "../lib/api";
+import type { Domain } from "../lib/types";
 
 export type Theme = "dark" | "light";
-export type DomainId = typeof domains[number]["id"];
-export type ActiveDomainId = Extract<
-  (typeof domains)[number],
-  { active: true }
->["id"];
+export type DomainId = string;
 
 interface ThemeContextValue {
   theme: Theme;
@@ -20,8 +18,13 @@ interface ThemeContextValue {
 }
 
 interface DomainContextValue {
-  selectedDomain: ActiveDomainId;
-  setSelectedDomain: (domainId: ActiveDomainId) => void;
+  domains: Domain[];
+  selectedDomain: DomainId;
+  selectedDomainDetails: Domain | undefined;
+  domainsLoading: boolean;
+  domainsError: string | null;
+  retryDomains: () => void;
+  setSelectedDomain: (domainId: DomainId) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -31,21 +34,88 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem("agentprobe-theme") === "light" ? "light" : "dark",
   );
-  const [selectedDomain, setSelectedDomain] =
-    useState<ActiveDomainId>("brokerage");
+  const [domains, setDomains] = useState<Domain[]>([]);
+  const [selectedDomain, setSelectedDomainState] = useState<DomainId>("");
+  const [domainsLoading, setDomainsLoading] = useState(true);
+  const [domainsError, setDomainsError] = useState<string | null>(null);
+  const [domainAttempt, setDomainAttempt] = useState(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("agentprobe-theme", theme);
   }, [theme]);
 
+  useEffect(() => {
+    let active = true;
+    setDomainsLoading(true);
+    setDomainsError(null);
+    getDomains()
+      .then((loadedDomains) => {
+        if (!active) {
+          return;
+        }
+        const availableDomains = loadedDomains.filter(
+          (domain) => domain.id !== "insurance",
+        );
+        setDomains(availableDomains);
+        const savedDomain = localStorage.getItem("agentprobe-domain");
+        const nextDomain =
+          availableDomains.find((domain) => domain.id === savedDomain)?.id ??
+          availableDomains[0]?.id ??
+          "";
+        setSelectedDomainState(nextDomain);
+        if (nextDomain) {
+          localStorage.setItem("agentprobe-domain", nextDomain);
+        }
+        setDomainsLoading(false);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setDomainsError(
+            error instanceof Error ? error.message : "The request failed.",
+          );
+          setDomainsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [domainAttempt]);
+
   const toggleTheme = () => {
     setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
   };
 
+  const setSelectedDomain = useCallback(
+    (domainId: DomainId) => {
+      if (domains.some((domain) => domain.id === domainId)) {
+        setSelectedDomainState(domainId);
+        localStorage.setItem("agentprobe-domain", domainId);
+      }
+    },
+    [domains],
+  );
+  const retryDomains = useCallback(() => {
+    setDomainAttempt((attempt) => attempt + 1);
+  }, []);
+  const selectedDomainDetails = domains.find(
+    (domain) => domain.id === selectedDomain,
+  );
+
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      <DomainContext.Provider value={{ selectedDomain, setSelectedDomain }}>
+      <DomainContext.Provider
+        value={{
+          domains,
+          selectedDomain,
+          selectedDomainDetails,
+          domainsLoading,
+          domainsError,
+          retryDomains,
+          setSelectedDomain,
+        }}
+      >
         {children}
       </DomainContext.Provider>
     </ThemeContext.Provider>

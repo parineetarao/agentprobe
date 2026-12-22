@@ -9,10 +9,11 @@ import {
 } from "react-router-dom";
 import { Menu, Moon, ShieldCheck, Sun, X } from "lucide-react";
 import { AppProviders, useDomain, useTheme } from "./context/AppContext";
-import { domains } from "./lib/domains";
 import { REPOSITORY_URL } from "./lib/config";
 import { getHealth } from "./lib/api";
 import { Button } from "./components/ui/Button";
+import { EmptyState } from "./components/ui/EmptyState";
+import { ErrorState } from "./components/ui/ErrorState";
 import { Select } from "./components/ui/Select";
 import { Spinner } from "./components/ui/Spinner";
 import Overview from "./pages/Overview";
@@ -20,6 +21,7 @@ import Console from "./pages/Console";
 import Replays from "./pages/Replays";
 
 const Results = lazy(() => import("./pages/Results"));
+const plannedDomain = { id: "insurance", label: "Insurance claims" };
 
 type ApiStatusState = "checking" | "connected" | "unreachable";
 
@@ -102,7 +104,12 @@ function ApiStatus() {
 }
 
 function AppHeader() {
-  const { selectedDomain, setSelectedDomain } = useDomain();
+  const {
+    domains,
+    domainsLoading,
+    selectedDomain,
+    setSelectedDomain,
+  } = useDomain();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -173,26 +180,21 @@ function AppHeader() {
           <Select
             aria-label="Domain"
             className="domain-select"
+            disabled={domainsLoading || domains.length === 0}
             onChange={(event) => {
-              const domain = domains.find(
-                (option) => option.id === event.target.value,
-              );
-              if (domain?.active) {
-                setSelectedDomain(domain.id);
-              }
+              setSelectedDomain(event.target.value);
             }}
-            value={selectedDomain}
+            value={selectedDomain || ""}
           >
+            {domainsLoading ? <option value="">Loading domains...</option> : null}
             {domains.map((domain) => (
-              <option
-                disabled={!domain.active}
-                key={domain.id}
-                value={domain.id}
-              >
+              <option key={domain.id} value={domain.id}>
                 {domain.label}
-                {domain.active ? "" : " - Planned"}
               </option>
             ))}
+            <option disabled value={plannedDomain.id}>
+              {plannedDomain.label} - Planned
+            </option>
           </Select>
           <Button
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
@@ -229,6 +231,12 @@ function AppHeader() {
 
 function AppShell() {
   const location = useLocation();
+  const {
+    domains,
+    domainsError,
+    domainsLoading,
+    retryDomains,
+  } = useDomain();
   const isConsole = location.pathname === "/console";
   const isReplays = location.pathname === "/replays";
 
@@ -258,26 +266,41 @@ function AppShell() {
           isReplays ? " app-main-replays" : ""
         }`}
       >
-        <Routes>
-          <Route path="/" element={<Overview />} />
-          <Route path="/console" element={<Console />} />
-          <Route path="/replays" element={<Replays />} />
-          <Route
-            path="/results"
-            element={
-              <Suspense
-                fallback={
-                  <div className="results-route-loading">
-                    <Spinner label="Loading Results page..." />
-                  </div>
-                }
-              >
-                <Results />
-              </Suspense>
-            }
+        {domainsLoading ? (
+          <Spinner label="Loading domains..." />
+        ) : domainsError ? (
+          <ErrorState
+            message={domainsError}
+            onRetry={retryDomains}
+            title="Unable to load domains"
           />
-          <Route path="*" element={<h1 className="page-placeholder">Not found</h1>} />
-        </Routes>
+        ) : domains.length === 0 ? (
+          <EmptyState title="No active domains are available." />
+        ) : (
+          <Routes>
+            <Route path="/" element={<Overview />} />
+            <Route path="/console" element={<Console />} />
+            <Route path="/replays" element={<Replays />} />
+            <Route
+              path="/results"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="results-route-loading">
+                      <Spinner label="Loading Results page..." />
+                    </div>
+                  }
+                >
+                  <Results />
+                </Suspense>
+              }
+            />
+            <Route
+              path="*"
+              element={<h1 className="page-placeholder">Not found</h1>}
+            />
+          </Routes>
+        )}
       </main>
       <footer className="app-footer">
         <span>All users, orders and identifiers in this product are synthetic.</span>

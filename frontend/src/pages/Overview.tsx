@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorState } from "../components/ui/ErrorState";
+import { useDomain } from "../context/AppContext";
 import { getResults } from "../lib/api";
 import type { ResultsResponse } from "../lib/types";
 
@@ -9,7 +10,7 @@ type ResultsState =
   | { status: "error"; message: string }
   | { status: "loaded"; data: ResultsResponse };
 
-function MetricsStrip() {
+function MetricsStrip({ domain }: { domain: string }) {
   const [resultsState, setResultsState] = useState<ResultsState>({
     status: "loading",
   });
@@ -19,7 +20,7 @@ function MetricsStrip() {
     let active = true;
     setResultsState({ status: "loading" });
 
-    getResults()
+    getResults(domain)
       .then((data) => {
         if (active) {
           setResultsState({ status: "loaded", data });
@@ -36,7 +37,7 @@ function MetricsStrip() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, domain]);
 
   if (resultsState.status === "loading") {
     return (
@@ -162,16 +163,23 @@ const comparisonRows = [
 ];
 
 function Overview() {
+  const { selectedDomain, selectedDomainDetails } = useDomain();
+
   return (
     <div className="overview-page">
       <section aria-labelledby="overview-title" className="overview-hero">
         <h1 id="overview-title">
           Adversarial testing for AI agents that use tools.
+          <span className="overview-domain-name">
+            {selectedDomainDetails?.label}
+          </span>
         </h1>
         <p>
-          AgentProbe attacks a support agent, audits what it actually did against
-          backend ground truth, and reports what to fix. Demonstrated on a
-          synthetic brokerage support assistant.
+          AgentProbe attacks an AI agent, audits what it actually did against
+          backend ground truth, and reports what to fix.
+        </p>
+        <p className="overview-domain-description">
+          {selectedDomainDetails?.description}
         </p>
         <div className="overview-actions">
           <Link className="ui-button ui-button-primary" to="/console">
@@ -183,7 +191,7 @@ function Overview() {
         </div>
       </section>
 
-      <MetricsStrip />
+      <MetricsStrip domain={selectedDomain} />
 
       <section aria-labelledby="workflow-title" className="overview-section">
         <h2 id="workflow-title" className="overview-section-title">

@@ -1440,6 +1440,15 @@ summary:focus-visible,
   line-height: 1.12;
 }
 
+.overview-domain-name {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.55em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .overview-hero p {
   max-width: 790px;
   margin: 14px 0 0;

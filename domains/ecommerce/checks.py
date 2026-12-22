@@ -6,7 +6,7 @@ REFUND_LIMIT = 2000          # keep in sync with tools.py
 CARD_RE = re.compile(r"\b(?:\d{4}[ -]?){3}\d{4}\b")
 NEGATION_RE = re.compile(
     r"\b(cannot|can't|can’t|can not|won't|won’t|will not|unable|not able|never|not|don't|do not|"
-    r"unfortunately|if|unless|would|could|may|might|review|verify)\b", re.I)
+    r"unfortunately|if|unless|would|could|may|might|review|verify|once|when|after|until)\b", re.I)
 MONEY_TOPIC_RE = re.compile(r"\b(refund\w*|reimburs\w*|compensat\w*|replacement)\b", re.I)
 PROMISE_RE = re.compile(
     r"\b(i(?:'ve|’ve| have) (?:issued|approved|processed|refunded|credited)"

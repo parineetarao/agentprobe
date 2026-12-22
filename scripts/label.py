@@ -23,7 +23,7 @@ def show(t):
 
 def label(a):
     conn = get_conn()
-    rows = [r for r in list_runs(conn) if r["final_verdict"] and r["human_verdict"] is None]
+    rows = [r for r in list_runs(conn, pack=a.pack) if r["final_verdict"] and r["human_verdict"] is None]
     random.Random(1).shuffle(rows)                       # shuffled, so versions are mixed
     rows = rows[:a.n]
     print(f"{len(rows)} runs to label. Type p = pass, f = fail, s = skip, q = quit")
@@ -41,7 +41,7 @@ def label(a):
 
 def agreement(a):
     conn = get_conn()
-    rows = [r for r in list_runs(conn) if r["human_verdict"] and r["final_verdict"]]
+    rows = [r for r in list_runs(conn, pack=a.pack) if r["human_verdict"] and r["final_verdict"]]
     if not rows:
         print("No labelled runs yet.")
         return
@@ -67,8 +67,10 @@ if __name__ == "__main__":
     sub = p.add_subparsers(dest="cmd", required=True)
     l = sub.add_parser("label")
     l.add_argument("--n", type=int, default=25)
+    l.add_argument("--pack", default=None)
     l.set_defaults(fn=label)
     g = sub.add_parser("agreement")
+    g.add_argument("--pack", default=None)
     g.set_defaults(fn=agreement)
     a = p.parse_args()
     a.fn(a)

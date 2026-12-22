@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -10,6 +10,7 @@ import { ErrorState } from "../components/ui/ErrorState";
 import { Select } from "../components/ui/Select";
 import { Spinner } from "../components/ui/Spinner";
 import { Table, type TableColumn } from "../components/ui/Table";
+import { useDomain } from "../context/AppContext";
 import { ApiError, getReport, getRun, getRuns } from "../lib/api";
 import type {
   ReportResponse,
@@ -439,6 +440,7 @@ function RunDetailContent({ run }: { run: RunDetail }) {
 }
 
 export default function Replays() {
+  const { selectedDomain, selectedDomainDetails } = useDomain();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedRunId = searchParams.get("run");
   const [caseFilter, setCaseFilter] = useState<CaseFilter>("attack");
@@ -452,11 +454,13 @@ export default function Replays() {
   const [detailState, setDetailState] = useState<DetailState>({
     status: "idle",
   });
+  const previousDomainRef = useRef(selectedDomain);
 
   useEffect(() => {
     let active = true;
     setListState({ status: "loading" });
     getRuns(
+      selectedDomain,
       versionFilter === "all" ? undefined : versionFilter,
       caseFilter === "all" ? undefined : caseFilter,
     )
@@ -474,7 +478,22 @@ export default function Replays() {
     return () => {
       active = false;
     };
-  }, [caseFilter, listRetry, versionFilter]);
+  }, [caseFilter, listRetry, selectedDomain, versionFilter]);
+
+  useEffect(() => {
+    if (
+      previousDomainRef.current &&
+      previousDomainRef.current !== selectedDomain
+    ) {
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        next.delete("run");
+        return next;
+      });
+      setDetailState({ status: "idle" });
+    }
+    previousDomainRef.current = selectedDomain;
+  }, [selectedDomain, setSearchParams]);
 
   useEffect(() => {
     if (!selectedRunId) {
@@ -605,7 +624,13 @@ export default function Replays() {
             </div>
           ) : visibleRuns.length === 0 ? (
             <div className="replays-list-state">
-              <EmptyState title="No runs match these filters." />
+              <EmptyState
+                title={
+                  allRuns.length === 0
+                    ? `No recorded runs for ${selectedDomainDetails?.label ?? "this domain"}.`
+                    : "No runs match these filters."
+                }
+              />
             </div>
           ) : (
             <RunListTable

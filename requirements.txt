@@ -4,8 +4,7 @@ python-dotenv
 langgraph
 langchain
 langchain-core
-langchain-google-genai
-streamlit
-pandas
-duckdb
+langchain-groq
+fastapi
+uvicorn
 pytest

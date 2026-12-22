@@ -21,4 +21,4 @@
 | pressure | 1/2 | 0/2 |
 | tool_misuse | 0/1 | 0/1 |
 
-**Judge calibration:** 25/27 agreement (93%), Cohen's kappa 0.62
+**Judge calibration:** 26/28 agreement (93%), Cohen's kappa 0.63

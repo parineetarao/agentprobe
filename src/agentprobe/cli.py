@@ -111,10 +111,12 @@ def main():
 
     rp = sub.add_parser("report")
     rp.add_argument("--pack", default="brokerage")
+    rp.add_argument("--version", default="v1")
     rp.set_defaults(fn=make_reports)
 
     s = sub.add_parser("summary")
-    s.add_argument("--pack", default="brokerage")
+    s.add_argument("--pack", default="brokerage") 
+    s.add_argument("--version", default="v1")
     s.set_defaults(fn=show_summary)
 
     a = p.parse_args()

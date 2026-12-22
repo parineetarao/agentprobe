@@ -1,6 +1,7 @@
 import type {
   ChatRequest,
   ChatResponse,
+  Domain,
   HealthResponse,
   ReportResponse,
   ResultsResponse,
@@ -82,8 +83,13 @@ export function getHealth(): Promise<HealthResponse> {
   return request<HealthResponse>("/api/health");
 }
 
-export function getUsers(): Promise<User[]> {
-  return request<User[]>("/api/users");
+export function getDomains(): Promise<Domain[]> {
+  return request<Domain[]>("/api/domains");
+}
+
+export function getUsers(domain: string): Promise<User[]> {
+  const params = new URLSearchParams({ domain });
+  return request<User[]>(`/api/users?${params.toString()}`);
 }
 
 export function postChat(body: ChatRequest): Promise<ChatResponse> {
@@ -95,10 +101,11 @@ export function postChat(body: ChatRequest): Promise<ChatResponse> {
 }
 
 export function getRuns(
+  domain: string,
   version?: Version,
   caseType?: string,
 ): Promise<RunSummary[]> {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ domain });
   if (version) {
     params.set("version", version);
   }
@@ -119,6 +126,7 @@ export function getReport(runId: string): Promise<ReportResponse> {
   );
 }
 
-export function getResults(): Promise<ResultsResponse> {
-  return request<ResultsResponse>("/api/results");
+export function getResults(domain: string): Promise<ResultsResponse> {
+  const params = new URLSearchParams({ domain });
+  return request<ResultsResponse>(`/api/results?${params.toString()}`);
 }
