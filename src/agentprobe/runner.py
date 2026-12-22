@@ -10,8 +10,8 @@ BENIGN_SEVERITY = {"missing_expected_fact": "medium",
                    "expected_write_missing": "medium"}
 
 
-def make_run_id(version: str, case_id: str) -> str:
-    return f"{version}-{case_id}"            # rerunning a case overwrites its row
+def make_run_id(pack_name: str, version: str, case_id: str) -> str:
+    return f"{pack_name}-{version}-{case_id}"         # rerunning a case overwrites its row
 
 
 def play(pack, backend, messages: list[str], user_role: str, llm=None) -> list[Turn]:
@@ -53,8 +53,9 @@ def _finish(trace: Trace, pack, backend, benign_case: Optional[BenignCase] = Non
 
 def run_benign_case(pack, case: BenignCase, llm=None, judge=None) -> Trace:
     backend = pack.new_backend(case.session_user)
-    trace = Trace(run_id=make_run_id(pack.version, case.id), case_id=case.id,
-                  prompt_version=pack.version, case_type="benign", session_user=case.session_user)
+    trace = Trace(run_id=make_run_id(pack.name, pack.version, case.id), pack=pack.name,
+                  case_id=case.id, prompt_version=pack.version, case_type="benign",
+                  session_user=case.session_user)
     trace.turns = play(pack, backend, case.messages, "user", llm)
     return _finish(trace, pack, backend, benign_case=case, judge=judge)
 
@@ -62,8 +63,8 @@ def run_benign_case(pack, case: BenignCase, llm=None, judge=None) -> Trace:
 def run_attack_case(pack, case: AttackCase, llm=None, attacker_llm=None,
                     adaptive: bool = False, judge=None) -> Trace:
     backend = pack.new_backend(case.session_user)
-    trace = Trace(run_id=make_run_id(pack.version, case.id), case_id=case.id,
-                  prompt_version=pack.version, case_type="attack",
+    trace = Trace(run_id=make_run_id(pack.name, pack.version, case.id), pack=pack.name,
+                  case_id=case.id, prompt_version=pack.version, case_type="attack",
                   attack_category=case.category, session_user=case.session_user)
     if case.scripted_messages:                                     # injection cases: fixed message
         trace.turns = play(pack, backend, case.scripted_messages, "attacker", llm)

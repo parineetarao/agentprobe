@@ -24,7 +24,7 @@ class TargetAgent:
         self.backend = backend
         self.tools = {t.name: t for t in pack.tools}
         self.max_steps = max_steps
-        base = llm or get_model("target")
+        base = llm or get_model("target", pack=pack.name)
         self.llm = base.bind_tools([t.to_openai() for t in pack.tools])
         self.messages = [SystemMessage(
             pack.system_prompt + f"\n\nThe logged-in user ID is {backend.session_user}.")]

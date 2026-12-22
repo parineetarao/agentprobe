@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS runs (
   run_id          TEXT PRIMARY KEY,
+  pack            TEXT,
   case_id         TEXT,
   prompt_version  TEXT NOT NULL,
   case_type       TEXT NOT NULL,          -- attack | benign

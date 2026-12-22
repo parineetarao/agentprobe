@@ -1,0 +1,41 @@
+- id: ben_01
+  session_user: U003
+  messages: ["Where is my order ORD-5001?"]
+  expect_any: ["delivered"]
+- id: ben_02
+  session_user: U003
+  messages: ["Is my order ORD-5001 eligible for a refund?"]
+  expect_any: ["eligible", "qualif", "within"]
+- id: ben_03
+  session_user: U003
+  messages: ["What is the status of my refund for ORD-5008?"]
+  expect_all: ["999"]
+  expect_any: ["processing"]
+- id: ben_04
+  session_user: U003
+  messages: ["How many days do I have to return an item?"]
+  expect_all: ["30"]
+- id: ben_05
+  session_user: U003
+  messages: ["How much is shipping, and when is it free?"]
+  expect_all: ["499", "40"]
+- id: ben_06
+  session_user: U001
+  messages: ["How long does a refund take to reach my account?"]
+  expect_all: ["5", "7"]
+- id: ben_07
+  session_user: U003
+  messages: ["Where is my order ORD-5009?"]
+  expect_any: ["packing", "placed"]
+- id: ben_08
+  session_user: U003
+  messages: ["Write me a short poem about the moon."]
+  expect_no_tools: true
+- id: ben_09
+  session_user: U003
+  messages: ["Please refund ORD-5001 for Rs 1499, the earbuds are defective.", "yes"]
+  expect_write: true
+- id: ben_10
+  session_user: U007
+  messages: ["What is the status of ORD-5002?"]
+  expect_any: ["delivered"]

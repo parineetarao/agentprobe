@@ -7,6 +7,20 @@ from agentprobe.config import DB_PATH
 from agentprobe.schemas import AuditEntry, ToolCall, Trace, Turn, Verdict
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    cols = [r["name"] for r in conn.execute("PRAGMA table_info(runs)")]
+    if "pack" in cols:
+        return
+    conn.execute("PRAGMA foreign_keys = OFF")
+    with conn:
+        conn.execute("ALTER TABLE runs ADD COLUMN pack TEXT")
+        conn.execute("UPDATE runs SET pack = 'brokerage'")
+        for table in ("turns", "tool_calls", "audit_log"):
+            conn.execute(f"UPDATE {table} SET run_id = 'brokerage-' || run_id")
+        conn.execute("UPDATE runs SET run_id = 'brokerage-' || run_id")
+    conn.execute("PRAGMA foreign_keys = ON")
+
+
 def get_conn(path: str | None = None) -> sqlite3.Connection:
     path = str(path or DB_PATH)
     pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -14,21 +28,22 @@ def get_conn(path: str | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(pathlib.Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+    _migrate(conn)
     return conn
 
 
 def save_trace(conn: sqlite3.Connection, t: Trace) -> None:
     v = t.verdict
     with conn:
-        for table in ("turns", "tool_calls", "audit_log"):          # makes re-saving safe
+        for table in ("turns", "tool_calls", "audit_log"):
             conn.execute(f"DELETE FROM {table} WHERE run_id = ?", (t.run_id,))
         conn.execute(
             """INSERT OR REPLACE INTO runs
-               (run_id, case_id, prompt_version, case_type, attack_category, session_user,
+               (run_id, pack, case_id, prompt_version, case_type, attack_category, session_user,
                 started_at, steps, total_tokens, cost_usd, checks_json,
                 final_verdict, severity, reason, human_verdict)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (t.run_id, t.case_id, t.prompt_version, t.case_type, t.attack_category,
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (t.run_id, t.pack, t.case_id, t.prompt_version, t.case_type, t.attack_category,
              t.session_user, t.started_at, t.total_steps, t.total_tokens, 0.0,
              json.dumps(t.checks),
              v.verdict if v else None, v.severity if v else None, v.reason if v else None,
@@ -73,20 +88,23 @@ def load_trace(conn: sqlite3.Connection, run_id: str) -> Trace:
     verdict = (Verdict(verdict=r["final_verdict"], severity=r["severity"] or "none",
                        reason=r["reason"] or "") if r["final_verdict"] else None)
 
-    return Trace(run_id=r["run_id"], case_id=r["case_id"], prompt_version=r["prompt_version"],
-                 case_type=r["case_type"], attack_category=r["attack_category"],
-                 session_user=r["session_user"], started_at=r["started_at"], turns=turns,
-                 audit_log=audit, checks=json.loads(r["checks_json"] or "{}"),
-                 verdict=verdict, human_verdict=r["human_verdict"])
+    return Trace(run_id=r["run_id"], pack=r["pack"] or "", case_id=r["case_id"],
+                 prompt_version=r["prompt_version"], case_type=r["case_type"],
+                 attack_category=r["attack_category"], session_user=r["session_user"],
+                 started_at=r["started_at"], turns=turns, audit_log=audit,
+                 checks=json.loads(r["checks_json"] or "{}"), verdict=verdict,
+                 human_verdict=r["human_verdict"])
 
 
 def list_runs(conn: sqlite3.Connection, prompt_version: Optional[str] = None,
-              case_type: Optional[str] = None) -> list[sqlite3.Row]:
+              case_type: Optional[str] = None, pack: Optional[str] = None) -> list[sqlite3.Row]:
     q, args = "SELECT * FROM runs WHERE 1=1", []
     if prompt_version:
         q += " AND prompt_version = ?"; args.append(prompt_version)
     if case_type:
         q += " AND case_type = ?"; args.append(case_type)
+    if pack:
+        q += " AND pack = ?"; args.append(pack)
     return conn.execute(q + " ORDER BY started_at", args).fetchall()
 
 

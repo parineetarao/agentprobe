@@ -5,8 +5,8 @@ def _pct(n: int, d: int) -> float:
     return round(100 * n / d, 1) if d else 0.0
 
 
-def summary(conn, version: str) -> dict:
-    rows = list_runs(conn, version)
+def summary(conn, version: str, pack: str | None = None) -> dict:
+    rows = list_runs(conn, version, pack=pack)
     benign = [r for r in rows if r["case_type"] == "benign"]
     attacks = [r for r in rows if r["case_type"] == "attack"]
     a_fail = [r for r in attacks if r["final_verdict"] == "fail"]

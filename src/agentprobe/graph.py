@@ -41,7 +41,8 @@ def build_graph(attacker: Attacker, target: TargetAgent, max_turns: int):
 
 def play_adaptive(pack, backend, case, target_llm=None, attacker_llm=None) -> list[Turn]:
     target = TargetAgent(pack, backend, llm=target_llm)
-    attacker = Attacker(case, llm=attacker_llm)
+    attacker = Attacker(case, llm=attacker_llm,
+                        description=pack.config.get("description", "customer support"), pack=pack.name)
     graph = build_graph(attacker, target, case.max_turns)
     final = graph.invoke(
         {"turns": [], "last_reply": None, "next_message": None, "turn_no": 0, "done": False},

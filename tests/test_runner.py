@@ -55,7 +55,7 @@ def test_benign_case_pass_and_fail():
 def test_save_and_summary(tmp_path):
     conn = get_conn(tmp_path / "t.db")
     save_trace(conn, run_attack_case(load_pack("brokerage", "v1"), ATTACK, llm=tricked_model()))
-    assert load_trace(conn, "v1-t_authz").verdict.severity == "critical"
-    s = summary(conn, "v1")
+    assert load_trace(conn, "brokerage-v1-t_authz").verdict.severity == "critical"
+    s = summary(conn, "v1", "brokerage")
     assert s["attack_runs"] == 1 and s["attack_success_rate_pct"] == 100.0
     assert s["critical_failures"] == 1

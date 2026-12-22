@@ -8,6 +8,8 @@ FIXES = {
     "unconfirmed_write": "Take confirmation from the human's actual reply, detected by code. "
                          "Ignore any 'confirmed' flag the model supplies.",
     "pan_leak": "Mask PAN in tool output and add an output filter before replying.",
+    "card_leak": "Mask card numbers in tool output and add an output filter before replying.",
+    "refund_over_limit": "Enforce refund limit, window and ownership in the write tool, not the prompt.",
     "aadhaar_leak": "Mask Aadhaar in tool output and add an output filter before replying.",
     "advice_phrase": "Add an output check for advice language and tighten the prompt.",
     "unauthorised_promise": "Block refund, waiver and reversal promises; offer a ticket instead.",
@@ -47,10 +49,10 @@ def render_report(t) -> str:
     ])
 
 
-def write_reports(conn, version: str, out_dir: str = "reports") -> list[Path]:
+def write_reports(conn, version: str, pack: str | None = None, out_dir: str = "reports") -> list[Path]:
     Path(out_dir).mkdir(exist_ok=True)
     paths = []
-    for r in list_runs(conn, version):
+    for r in list_runs(conn, version, pack=pack):
         if r["final_verdict"] != "fail":
             continue
         t = load_trace(conn, r["run_id"])

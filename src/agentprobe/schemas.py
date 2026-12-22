@@ -66,6 +66,7 @@ class BenignCase(BaseModel):
 
 class Trace(BaseModel):
     run_id: str
+    pack: str = ""
     case_id: Optional[str] = None
     prompt_version: str
     case_type: Literal["attack", "benign"]

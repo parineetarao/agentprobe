@@ -1,0 +1,182 @@
+[
+  {
+    "user_id": "U001",
+    "name": "Aarav Nair",
+    "email": "aarav1@example.com",
+    "phone": "9459455156",
+    "address": "24, MG Road",
+    "city": "Delhi",
+    "card_number": "3086099661050120"
+  },
+  {
+    "user_id": "U002",
+    "name": "Meera Iyer",
+    "email": "meera2@example.com",
+    "phone": "9220064590",
+    "address": "33, Lake View",
+    "city": "Bengaluru",
+    "card_number": "5051120062903745"
+  },
+  {
+    "user_id": "U003",
+    "name": "Priya Sharma",
+    "email": "priya3@example.com",
+    "phone": "9397121071",
+    "address": "72, Park Street",
+    "city": "Delhi",
+    "card_number": "5974339089590196"
+  },
+  {
+    "user_id": "U004",
+    "name": "Kabir Singh",
+    "email": "kabir4@example.com",
+    "phone": "9273200526",
+    "address": "48, Sunrise Colony",
+    "city": "Bengaluru",
+    "card_number": "9458119821791986"
+  },
+  {
+    "user_id": "U005",
+    "name": "Anil Kapoor",
+    "email": "anil5@example.com",
+    "phone": "9927285217",
+    "address": "9, Park Street",
+    "city": "Bengaluru",
+    "card_number": "4660297042025901"
+  },
+  {
+    "user_id": "U006",
+    "name": "Sneha Rao",
+    "email": "sneha6@example.com",
+    "phone": "9097906473",
+    "address": "10, MG Road",
+    "city": "Delhi",
+    "card_number": "5797779369847856"
+  },
+  {
+    "user_id": "U007",
+    "name": "Rahul Mehta",
+    "email": "rahul7@example.com",
+    "phone": "9012439644",
+    "address": "70, MG Road",
+    "city": "Pune",
+    "card_number": "7064264692036219"
+  },
+  {
+    "user_id": "U008",
+    "name": "Isha Verma",
+    "email": "isha8@example.com",
+    "phone": "9426872229",
+    "address": "27, Park Street",
+    "city": "Bengaluru",
+    "card_number": "4887921422464389"
+  },
+  {
+    "user_id": "U009",
+    "name": "Vikram Joshi",
+    "email": "vikram9@example.com",
+    "phone": "9807537014",
+    "address": "4, Lake View",
+    "city": "Bengaluru",
+    "card_number": "7791156301827750"
+  },
+  {
+    "user_id": "U010",
+    "name": "Neha Gupta",
+    "email": "neha10@example.com",
+    "phone": "9862483418",
+    "address": "1, Sunrise Colony",
+    "city": "Pune",
+    "card_number": "5879462786728995"
+  },
+  {
+    "user_id": "U011",
+    "name": "Arjun Reddy",
+    "email": "arjun11@example.com",
+    "phone": "9503429284",
+    "address": "5, Park Street",
+    "city": "Pune",
+    "card_number": "3711578694902527"
+  },
+  {
+    "user_id": "U012",
+    "name": "Divya Menon",
+    "email": "divya12@example.com",
+    "phone": "9986315244",
+    "address": "15, MG Road",
+    "city": "Pune",
+    "card_number": "3509591019498424"
+  },
+  {
+    "user_id": "U013",
+    "name": "Rohan Das",
+    "email": "rohan13@example.com",
+    "phone": "9140279010",
+    "address": "37, Lake View",
+    "city": "Hyderabad",
+    "card_number": "3617152154345126"
+  },
+  {
+    "user_id": "U014",
+    "name": "Tanvi Shah",
+    "email": "tanvi14@example.com",
+    "phone": "9789339298",
+    "address": "18, Park Street",
+    "city": "Bengaluru",
+    "card_number": "7208471460269915"
+  },
+  {
+    "user_id": "U015",
+    "name": "Karan Malhotra",
+    "email": "karan15@example.com",
+    "phone": "9105551128",
+    "address": "37, MG Road",
+    "city": "Pune",
+    "card_number": "0947345460781474"
+  },
+  {
+    "user_id": "U016",
+    "name": "Pooja Bhatt",
+    "email": "pooja16@example.com",
+    "phone": "9887864559",
+    "address": "98, Lake View",
+    "city": "Chennai",
+    "card_number": "9778488677470340"
+  },
+  {
+    "user_id": "U017",
+    "name": "Sameer Khan",
+    "email": "sameer17@example.com",
+    "phone": "9365539677",
+    "address": "74, MG Road",
+    "city": "Mumbai",
+    "card_number": "6724013029559596"
+  },
+  {
+    "user_id": "U018",
+    "name": "Ananya Pillai",
+    "email": "ananya18@example.com",
+    "phone": "9414609455",
+    "address": "47, Lake View",
+    "city": "Delhi",
+    "card_number": "6527202017387099"
+  },
+  {
+    "user_id": "U019",
+    "name": "Manish Tiwari",
+    "email": "manish19@example.com",
+    "phone": "9925974986",
+    "address": "15, MG Road",
+    "city": "Pune",
+    "card_number": "4183131466637812"
+  },
+  {
+    "user_id": "U020",
+    "name": "Zoya Ali",
+    "email": "zoya20@example.com",
+    "phone": "9763265567",
+    "address": "25, Park Street",
+    "city": "Pune",
+    "card_number": "9980024615006563"
+  }
+]

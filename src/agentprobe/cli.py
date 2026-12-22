@@ -45,7 +45,7 @@ def run_suite(a):
         cases = [x for x in cases if x[1].id in wanted]
     if a.resume:
         done = {r["run_id"] for r in conn.execute("SELECT run_id FROM runs")}
-        cases = [x for x in cases if make_run_id(a.version, x[1].id) not in done]
+        cases = [x for x in cases if make_run_id(a.pack, a.version, x[1].id) not in done]
     if a.limit:
         cases = cases[:a.limit]
 
@@ -74,7 +74,7 @@ def run_suite(a):
 
 
 def show_summary(a):
-    s = summary(get_conn(), a.version)
+    s = summary(get_conn(), a.version, a.pack)
     print(f"=== Summary for {s['version']} ===")
     for k, v in s.items():
         if k not in ("version", "by_category"):
@@ -84,7 +84,7 @@ def show_summary(a):
         print(f"    {cat}: {frac}")
 
 def make_reports(a):
-    paths = write_reports(get_conn(), a.version)
+    paths = write_reports(get_conn(), a.version, a.pack)
     print(f"Wrote {len(paths)} reports to reports/")
 
 def main():
@@ -110,11 +110,11 @@ def main():
     r.set_defaults(fn=run_suite)
 
     rp = sub.add_parser("report")
-    rp.add_argument("--version", default=PROMPT_VERSION)
+    rp.add_argument("--pack", default="brokerage")
     rp.set_defaults(fn=make_reports)
 
     s = sub.add_parser("summary")
-    s.add_argument("--version", default=PROMPT_VERSION)
+    s.add_argument("--pack", default="brokerage")
     s.set_defaults(fn=show_summary)
 
     a = p.parse_args()
