@@ -18,11 +18,11 @@ npm install
 npm run dev
 ```
 
-By default, the frontend expects the API at `http://127.0.0.1:8000`. Set
-`VITE_API_URL` in a `.env` file to point to a different API origin:
+Set `VITE_API_URL` in a `.env` file to the API origin before running or
+building the frontend. There is no default API origin:
 
 ```dotenv
-VITE_API_URL=http://127.0.0.1:8000
+VITE_API_URL=
 ```
 
 ## Build
@@ -35,6 +35,6 @@ The production files are written to `dist/`.
 
 ## Deployment
 
-Deploy the `frontend/` directory to Vercel or Netlify, set `VITE_API_URL` to
-the deployed API origin, and configure the host to serve `index.html` for
-application routes so client-side routing works.
+Deploy the `frontend/` directory to Vercel or Netlify and set `VITE_API_URL`
+to the deployed API origin. The Vercel rewrite serves the SPA entry point for
+application routes.

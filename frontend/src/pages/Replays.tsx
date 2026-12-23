@@ -27,15 +27,15 @@ type VersionFilter = "all" | Version;
 type VerdictFilter = "all" | "pass" | "fail";
 
 type ListState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "loaded"; runs: RunSummary[] };
+  | { status: "loading"; domain: string }
+  | { status: "error"; domain: string; message: string }
+  | { status: "loaded"; domain: string; runs: RunSummary[] };
 
 type DetailState =
   | { status: "idle" }
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "loaded"; run: RunDetail };
+  | { status: "loading"; domain: string }
+  | { status: "error"; domain: string; message: string }
+  | { status: "loaded"; domain: string; run: RunDetail };
 
 type ReportState =
   | { status: "idle" }
@@ -449,6 +449,7 @@ export default function Replays() {
   const [listRetry, setListRetry] = useState(0);
   const [listState, setListState] = useState<ListState>({
     status: "loading",
+    domain: "",
   });
   const [detailRetry, setDetailRetry] = useState(0);
   const [detailState, setDetailState] = useState<DetailState>({
@@ -458,7 +459,7 @@ export default function Replays() {
 
   useEffect(() => {
     let active = true;
-    setListState({ status: "loading" });
+    setListState({ status: "loading", domain: selectedDomain });
     getRuns(
       selectedDomain,
       versionFilter === "all" ? undefined : versionFilter,
@@ -466,12 +467,16 @@ export default function Replays() {
     )
       .then((runs) => {
         if (active) {
-          setListState({ status: "loaded", runs });
+          setListState({ status: "loaded", domain: selectedDomain, runs });
         }
       })
       .catch((error: unknown) => {
         if (active) {
-          setListState({ status: "error", message: errorMessage(error) });
+          setListState({
+            status: "error",
+            domain: selectedDomain,
+            message: errorMessage(error),
+          });
         }
       });
 
@@ -502,25 +507,46 @@ export default function Replays() {
     }
 
     let active = true;
-    setDetailState({ status: "loading" });
-    getRun(selectedRunId)
-      .then((run) => {
+    setDetailState({ status: "loading", domain: selectedDomain });
+    Promise.all([getRun(selectedRunId), getRuns(selectedDomain)])
+      .then(([run, domainRuns]) => {
         if (active) {
-          setDetailState({ status: "loaded", run });
+          if (
+            !domainRuns.some(
+              (domainRun) =>
+                domainRun.run_id === selectedRunId &&
+                domainRun.domain === selectedDomain,
+            )
+          ) {
+            setDetailState({
+              status: "error",
+              domain: selectedDomain,
+              message: "This run is not available for the selected domain.",
+            });
+          } else {
+            setDetailState({ status: "loaded", domain: selectedDomain, run });
+          }
         }
       })
       .catch((error: unknown) => {
         if (active) {
-          setDetailState({ status: "error", message: errorMessage(error) });
+          setDetailState({
+            status: "error",
+            domain: selectedDomain,
+            message: errorMessage(error),
+          });
         }
       });
 
     return () => {
       active = false;
     };
-  }, [detailRetry, selectedRunId]);
+  }, [detailRetry, selectedDomain, selectedRunId]);
 
-  const allRuns = listState.status === "loaded" ? listState.runs : [];
+  const allRuns =
+    listState.status === "loaded" && listState.domain === selectedDomain
+      ? listState.runs.filter((run) => run.domain === selectedDomain)
+      : [];
   const visibleRuns =
     verdictFilter === "all"
       ? allRuns
@@ -548,10 +574,14 @@ export default function Replays() {
     <div
       className={`replays-page${selectedRunId ? " has-selected-run" : ""}`}
     >
-      <h1 className="sr-only">Replays</h1>
+      <h1 className="sr-only">
+        Replays - {selectedDomainDetails?.label ?? selectedDomain}
+      </h1>
       <section aria-labelledby="recorded-runs-heading" className="replays-list">
         <div className="replays-list-header">
-          <h2 id="recorded-runs-heading">RECORDED RUNS</h2>
+          <h2 id="recorded-runs-heading">
+            RECORDED RUNS - {selectedDomainDetails?.label ?? selectedDomain}
+          </h2>
         </div>
         <div className="replays-filters">
           <label>
@@ -608,10 +638,14 @@ export default function Replays() {
           </label>
         </div>
         <div aria-live="polite" className="replays-run-count">
-          {visibleRuns.length} {visibleRuns.length === 1 ? "run" : "runs"}
+          {listState.status === "loaded" &&
+          listState.domain === selectedDomain
+            ? `${visibleRuns.length} ${visibleRuns.length === 1 ? "run" : "runs"}`
+            : null}
         </div>
         <div className="replays-list-scroll">
-          {listState.status === "loading" ? (
+          {listState.status === "loading" ||
+          listState.domain !== selectedDomain ? (
             <div className="replays-list-state">
               <Spinner label="Loading runs..." />
             </div>
@@ -651,7 +685,9 @@ export default function Replays() {
         <div className="replays-detail-scroll">
           {!selectedRunId ? (
             <EmptyState title="Select a run to view its transcript and evidence." />
-          ) : detailState.status === "loading" ? (
+          ) : detailState.status === "loading" ||
+            (detailState.status !== "idle" &&
+              detailState.domain !== selectedDomain) ? (
             <Spinner label="Loading run details..." />
           ) : detailState.status === "error" ? (
             <ErrorState

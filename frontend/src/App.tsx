@@ -21,8 +21,6 @@ import Console from "./pages/Console";
 import Replays from "./pages/Replays";
 
 const Results = lazy(() => import("./pages/Results"));
-const plannedDomain = { id: "insurance", label: "Insurance claims" };
-
 type ApiStatusState = "checking" | "connected" | "unreachable";
 
 const pageMetadata: Record<string, { title: string; description: string }> = {
@@ -85,10 +83,10 @@ function ApiStatus() {
     status === "connected"
       ? "API connected"
       : status === "unreachable"
-        ? "API unreachable"
+        ? "API unavailable"
         : slow
-          ? "API waking up (first load can take about 30 seconds)"
-          : "API waking up";
+          ? "Waking up the server. The first load can take up to a minute."
+          : "Connecting to the server";
 
   return (
     <div
@@ -192,9 +190,6 @@ function AppHeader() {
                 {domain.label}
               </option>
             ))}
-            <option disabled value={plannedDomain.id}>
-              {plannedDomain.label} - Planned
-            </option>
           </Select>
           <Button
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
@@ -237,8 +232,19 @@ function AppShell() {
     domainsLoading,
     retryDomains,
   } = useDomain();
+  const [domainsSlow, setDomainsSlow] = useState(false);
   const isConsole = location.pathname === "/console";
   const isReplays = location.pathname === "/replays";
+
+  useEffect(() => {
+    if (!domainsLoading) {
+      setDomainsSlow(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setDomainsSlow(true), 3_000);
+    return () => window.clearTimeout(timer);
+  }, [domainsLoading]);
 
   useEffect(() => {
     const metadata = pageMetadata[location.pathname] ?? {
@@ -267,7 +273,13 @@ function AppShell() {
         }`}
       >
         {domainsLoading ? (
-          <Spinner label="Loading domains..." />
+          <Spinner
+            label={
+              domainsSlow
+                ? "Waking up the server. The first load can take up to a minute."
+                : "Loading domains..."
+            }
+          />
         ) : domainsError ? (
           <ErrorState
             message={domainsError}
@@ -275,7 +287,7 @@ function AppShell() {
             title="Unable to load domains"
           />
         ) : domains.length === 0 ? (
-          <EmptyState title="No active domains are available." />
+          <EmptyState title="No domains are available from the API." />
         ) : (
           <Routes>
             <Route path="/" element={<Overview />} />

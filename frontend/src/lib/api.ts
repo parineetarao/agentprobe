@@ -12,7 +12,7 @@ import type {
 } from "./types";
 
 const REQUEST_TIMEOUT_MS = 60_000;
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+const API_BASE_URL = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(
@@ -28,6 +28,10 @@ async function request<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new ApiError(0, "VITE_API_URL is not configured.");
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 

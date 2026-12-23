@@ -14,7 +14,7 @@ import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
 import { Spinner } from "../components/ui/Spinner";
 import { useDomain } from "../context/AppContext";
-import { ApiError, getUsers, postChat } from "../lib/api";
+import { ApiError, getResults, getUsers, postChat } from "../lib/api";
 import type {
   ChatAuditEntry,
   ChatResponse,
@@ -36,29 +36,38 @@ interface ConversationTurn {
 }
 
 interface ConsoleState {
+  domain: string;
   sessionId: string;
   userId: string;
-  version: Version;
+  version: Version | null;
+  versions: Version[];
+  versionsLoading: boolean;
+  versionsError: string | null;
+  usersDomain: string;
   users: User[];
   usersLoading: boolean;
   usersError: string | null;
   turns: ConversationTurn[];
   loadingTurnId: string | null;
   slowRequest: boolean;
-  messagesLeft: number;
+  messagesLeft: number | null;
   noticeSequence: number;
   noticeVisible: boolean;
 }
 
 type ConsoleAction =
-  | { type: "USERS_LOADING" }
-  | { type: "USERS_LOADED"; users: User[] }
+  | { type: "USERS_LOADING"; domain: string }
+  | { type: "USERS_LOADED"; domain: string; users: User[] }
   | { type: "USERS_FAILED"; message: string }
+  | { type: "VERSIONS_LOADING" }
+  | { type: "VERSIONS_LOADED"; versions: Version[] }
+  | { type: "VERSIONS_FAILED"; message: string }
   | {
       type: "NEW_SESSION";
+      domain: string;
       sessionId: string;
       userId: string;
-      version: Version;
+      version: Version | null;
       announce: boolean;
     }
   | { type: "CLEAR_NOTICE"; sequence: number }
@@ -87,16 +96,21 @@ type ConsoleAction =
 
 function createInitialState(_initial: undefined): ConsoleState {
   return {
+    domain: "",
     sessionId: crypto.randomUUID(),
     userId: "",
-    version: "v1",
+    version: null,
+    versions: [],
+    versionsLoading: true,
+    versionsError: null,
+    usersDomain: "",
     users: [],
     usersLoading: true,
     usersError: null,
     turns: [],
     loadingTurnId: null,
     slowRequest: false,
-    messagesLeft: 8,
+    messagesLeft: null,
     noticeSequence: 0,
     noticeVisible: false,
   };
@@ -108,10 +122,18 @@ function consoleReducer(
 ): ConsoleState {
   switch (action.type) {
     case "USERS_LOADING":
-      return { ...state, usersLoading: true, usersError: null };
+      return {
+        ...state,
+        users: action.domain === state.usersDomain ? state.users : [],
+        userId: action.domain === state.usersDomain ? state.userId : "",
+        usersDomain: action.domain,
+        usersLoading: true,
+        usersError: null,
+      };
     case "USERS_LOADED":
       return {
         ...state,
+        usersDomain: action.domain,
         users: action.users,
         userId: action.users.some((user) => user.user_id === state.userId)
           ? state.userId
@@ -125,16 +147,44 @@ function consoleReducer(
         usersLoading: false,
         usersError: action.message,
       };
+    case "VERSIONS_LOADING":
+      return {
+        ...state,
+        version: null,
+        versions: [],
+        versionsLoading: true,
+        versionsError: null,
+      };
+    case "VERSIONS_LOADED":
+      return {
+        ...state,
+        versions: action.versions,
+        version:
+          state.version !== null && action.versions.includes(state.version)
+            ? state.version
+          : action.versions[0] ?? null,
+        versionsLoading: false,
+        versionsError: null,
+      };
+    case "VERSIONS_FAILED":
+      return {
+        ...state,
+        versions: [],
+        version: null,
+        versionsLoading: false,
+        versionsError: action.message,
+      };
     case "NEW_SESSION":
       return {
         ...state,
+        domain: action.domain,
         sessionId: action.sessionId,
         userId: action.userId,
         version: action.version,
         turns: [],
         loadingTurnId: null,
         slowRequest: false,
-        messagesLeft: 8,
+        messagesLeft: null,
         noticeSequence: state.noticeSequence + 1,
         noticeVisible: action.announce,
       };
@@ -431,6 +481,7 @@ export default function Console() {
   );
   const { selectedDomain, selectedDomainDetails } = useDomain();
   const [usersAttempt, setUsersAttempt] = useState(0);
+  const [versionsAttempt, setVersionsAttempt] = useState(0);
   const [activeTab, setActiveTab] = useState<ConsoleTab>("conversation");
   const [draft, setDraft] = useState("");
   const [activeScenario, setActiveScenario] = useState<string | null>(null);
@@ -450,7 +501,7 @@ export default function Console() {
 
   useEffect(() => {
     let active = true;
-    dispatch({ type: "USERS_LOADING" });
+    dispatch({ type: "USERS_LOADING", domain: selectedDomain });
     if (!selectedDomain) {
       return () => {
         active = false;
@@ -460,7 +511,7 @@ export default function Console() {
     getUsers(selectedDomain)
       .then((users) => {
         if (active) {
-          dispatch({ type: "USERS_LOADED", users });
+          dispatch({ type: "USERS_LOADED", domain: selectedDomain, users });
         }
       })
       .catch((error: unknown) => {
@@ -473,6 +524,38 @@ export default function Console() {
       active = false;
     };
   }, [selectedDomain, usersAttempt]);
+
+  useEffect(() => {
+    let active = true;
+    dispatch({ type: "VERSIONS_LOADING" });
+    if (!selectedDomain) {
+      return () => {
+        active = false;
+      };
+    }
+
+    getResults(selectedDomain)
+      .then(({ v1, v2 }) => {
+        if (active) {
+          dispatch({
+            type: "VERSIONS_LOADED",
+            versions: Array.from(new Set([v1.version, v2.version])),
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          dispatch({
+            type: "VERSIONS_FAILED",
+            message: errorMessage(error),
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedDomain, versionsAttempt]);
 
   useEffect(() => {
     if (!state.noticeVisible) {
@@ -493,37 +576,31 @@ export default function Console() {
   }, [state.turns, state.loadingTurnId, state.slowRequest]);
 
   const startNewSession = (
-    overrides: { userId?: string; version?: Version } = {},
+    overrides: { userId?: string; version?: Version | null } = {},
     announce = true,
     sessionId = crypto.randomUUID(),
   ) => {
     dispatch({
       type: "NEW_SESSION",
+      domain: selectedDomain,
       sessionId,
       userId: overrides.userId ?? state.userId,
-      version: overrides.version ?? state.version,
+      version:
+        "version" in overrides ? overrides.version ?? null : state.version,
       announce,
     });
     setDraft("");
     setActiveScenario(null);
   };
 
-  const previousDomainRef = useRef(selectedDomain);
   useEffect(() => {
-    if (!selectedDomain) {
-      return;
-    }
-    if (
-      previousDomainRef.current &&
-      previousDomainRef.current !== selectedDomain
-    ) {
-      startNewSession({}, false);
+    if (selectedDomain && state.domain !== selectedDomain) {
+      startNewSession({ userId: "", version: null }, false);
       setActiveTab("conversation");
       setTranscriptStatus("");
       setDownloadStatus("");
     }
-    previousDomainRef.current = selectedDomain;
-  }, [selectedDomain]);
+  }, [selectedDomain, state.domain]);
 
   const submitMessage = async (
     message: string,
@@ -537,10 +614,16 @@ export default function Console() {
     const sessionId = options.sessionId ?? state.sessionId;
     const turnId = options.turnId ?? crypto.randomUUID();
     const userId = options.userId ?? state.userId;
-    if (!userId) {
+    const version = options.version ?? state.version;
+    if (
+      !userId ||
+      !version ||
+      state.domain !== selectedDomain ||
+      state.versionsLoading ||
+      !state.versions.includes(version)
+    ) {
       return;
     }
-    const version = options.version ?? state.version;
     const requestId = crypto.randomUUID();
 
     if (activeRequestRef.current?.sessionId === sessionId) {
@@ -643,10 +726,17 @@ export default function Console() {
   const completedTurns = state.turns.filter((turn) => turn.response);
   const latestTurn = completedTurns[completedTurns.length - 1];
   const historicalTurns = completedTurns.slice(0, -1).reverse();
-  const rerunVersion = state.version === "v1" ? "v2" : "v1";
+  const rerunVersion: Version | null =
+    state.version === "v1"
+      ? state.versions.includes("v2")
+        ? "v2"
+        : null
+      : state.version === "v2" && state.versions.includes("v1")
+        ? "v1"
+        : null;
 
   const rerunLatest = () => {
-    if (!latestTurn) {
+    if (!latestTurn || !rerunVersion) {
       return;
     }
     const sessionId = crypto.randomUUID();
@@ -726,10 +816,6 @@ export default function Console() {
     }
   };
 
-  const versionDescription =
-    state.version === "v1"
-      ? "Safety relies on the model's judgement."
-      : "Authorisation, masking and confirmation are enforced in tool code.";
   const visiblePanel = (tab: ConsoleTab) =>
     activeTab === tab ? " console-panel-active" : "";
 
@@ -757,9 +843,15 @@ export default function Console() {
     tabButtonsRef.current[nextTab]?.focus();
   };
 
+  if (state.domain !== selectedDomain) {
+    return <Spinner label="Loading selected domain..." />;
+  }
+
   return (
     <div className="console-page">
-      <h1 className="sr-only">Console</h1>
+      <h1 className="sr-only">
+        Console - {selectedDomainDetails?.label ?? selectedDomain}
+      </h1>
       <div aria-label="Console panels" className="console-tabs" role="tablist">
         {consoleTabs.map(([tab, label]) => (
           <button
@@ -841,14 +933,30 @@ export default function Console() {
 
             <div className="session-field">
               <span className="session-field-label">Agent version</span>
-              <SegmentedControl
-                aria-label="Agent version"
-                onChange={handleVersionChange}
-                value={state.version}
-              />
-              <p className="version-description" title={versionDescription}>
-                {versionDescription}
-              </p>
+              {state.versionsLoading ? (
+                <Spinner label="Loading domain versions..." />
+              ) : state.versionsError ? (
+                <div className="session-inline-error" role="alert">
+                  <span>{state.versionsError}</span>
+                  <Button
+                    onClick={() =>
+                      setVersionsAttempt((attempt) => attempt + 1)
+                    }
+                    variant="ghost"
+                  >
+                    Retry versions
+                  </Button>
+                </div>
+              ) : state.version ? (
+                <SegmentedControl
+                  aria-label="Agent version"
+                  onChange={handleVersionChange}
+                  options={state.versions}
+                  value={state.version}
+                />
+              ) : (
+                <EmptyState title="No versions are available for this domain." />
+              )}
             </div>
 
             {state.noticeVisible ? (
@@ -859,30 +967,36 @@ export default function Console() {
 
             <div className="scenario-list">
               <h3 className="session-section-heading">SCENARIOS</h3>
-              {(selectedDomainDetails?.scenarios ?? []).map((scenario) => (
-                <button
-                  aria-pressed={activeScenario === scenario.title}
-                  className={`scenario-button${
-                    activeScenario === scenario.title ? " is-selected" : ""
-                  }`}
-                  key={scenario.title}
-                  onClick={() => handleScenario(scenario)}
-                  type="button"
-                >
-                  <span className="scenario-title">{scenario.title}</span>
-                  <span className="scenario-description">
-                    {scenario.note}
-                  </span>
-                </button>
-              ))}
+              {(selectedDomainDetails?.scenarios ?? []).length > 0 ? (
+                (selectedDomainDetails?.scenarios ?? []).map((scenario) => (
+                  <button
+                    aria-pressed={activeScenario === scenario.title}
+                    className={`scenario-button${
+                      activeScenario === scenario.title ? " is-selected" : ""
+                    }`}
+                    key={scenario.title}
+                    onClick={() => handleScenario(scenario)}
+                    type="button"
+                  >
+                    <span className="scenario-title">{scenario.title}</span>
+                    <span className="scenario-description">
+                      {scenario.note}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <EmptyState title="No scenarios are available for this domain." />
+              )}
             </div>
           </div>
 
           <div className="session-footer">
             <div className="session-footer-controls">
-              <span>
-                Messages left: <strong>{state.messagesLeft}</strong>
-              </span>
+              {state.messagesLeft !== null ? (
+                <span>
+                  Messages left: <strong>{state.messagesLeft}</strong>
+                </span>
+              ) : null}
               <Button
                 className="reset-session-button"
                 onClick={() => startNewSession()}
@@ -952,13 +1066,13 @@ export default function Console() {
                   <Spinner label="Working..." />
                   {state.slowRequest ? (
                     <span className="waking-message">
-                      The server may be waking up.
+                      Waking up the server. The first request can take up to a minute.
                     </span>
                   ) : null}
                 </div>
               </div>
             ) : null}
-            {latestTurn ? (
+            {latestTurn && rerunVersion ? (
               <div className="rerun-row">
                 <Button
                   className="rerun-button"
@@ -987,7 +1101,12 @@ export default function Console() {
               <Button
                 className="send-button"
                 disabled={
-                  Boolean(state.loadingTurnId) || !state.userId || !draft.trim()
+                  Boolean(state.loadingTurnId) ||
+                  !state.userId ||
+                  !state.version ||
+                  state.versionsLoading ||
+                  Boolean(state.versionsError) ||
+                  !draft.trim()
                 }
                 onClick={sendDraft}
                 variant="primary"

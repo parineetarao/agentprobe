@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { ErrorState } from "../components/ui/ErrorState";
+import { EmptyState } from "../components/ui/EmptyState";
 import { useDomain } from "../context/AppContext";
 import { getResults } from "../lib/api";
 import { REPOSITORY_URL } from "../lib/config";
@@ -17,17 +18,18 @@ import type { ResultsResponse } from "../lib/types";
 
 interface CategoryResult {
   category: string;
-  v1Success: number;
-  v1Total: number;
-  v2Success: number;
-  v2Total: number;
+  v1Success: number | null;
+  v1Total: number | null;
+  v2Success: number | null;
+  v2Total: number | null;
 }
 
 type ResultsState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "loading"; domain: string }
+  | { status: "error"; domain: string; message: string }
   | {
       status: "loaded";
+      domain: string;
       results: ResultsResponse;
       categories: CategoryResult[];
     };
@@ -76,19 +78,19 @@ function getCategoryResults(results: ResultsResponse): CategoryResult[] {
       const v2Value = results.v2.by_category[category];
       const v1 =
         v1Value === undefined
-          ? { success: 0, total: 0 }
+          ? null
           : parseCategoryResult(category, "v1", v1Value);
       const v2 =
         v2Value === undefined
-          ? { success: 0, total: 0 }
+          ? null
           : parseCategoryResult(category, "v2", v2Value);
 
       return {
         category,
-        v1Success: v1.success,
-        v1Total: v1.total,
-        v2Success: v2.success,
-        v2Total: v2.total,
+        v1Success: v1?.success ?? null,
+        v1Total: v1?.total ?? null,
+        v2Success: v2?.success ?? null,
+        v2Total: v2?.total ?? null,
       };
     });
 }
@@ -128,7 +130,7 @@ function getMetrics(results: ResultsResponse): Metric[] {
       better: "higher",
     },
     {
-      label: "Avg model calls per task",
+      label: "Avg steps per task",
       v1: v1.avg_steps,
       v2: v2.avg_steps,
       format: number,
@@ -230,7 +232,10 @@ function CategoryChartTooltip({
 
         return (
           <span className={`results-chart-tooltip-${version}`} key={version}>
-            {version}: {successful} of {total}
+            {version}:{" "}
+            {successful === null || total === null
+              ? "no data"
+              : `${successful} of ${total}`}
           </span>
         );
       })}
@@ -245,7 +250,7 @@ function FailuresByCategory({
 }) {
   return (
     <section aria-labelledby="results-category-title" className="results-section">
-      <h2 id="results-category-title">Failures by category</h2>
+      <h2 id="results-category-title">Attack results by category</h2>
       {categories.length > 0 ? (
         <>
           <div
@@ -324,10 +329,14 @@ function FailuresByCategory({
                   <tr key={category.category}>
                     <th scope="row">{category.category}</th>
                     <td>
-                      {category.v1Success} / {category.v1Total}
+                      {category.v1Success === null || category.v1Total === null
+                        ? "—"
+                        : `${category.v1Success} / ${category.v1Total}`}
                     </td>
                     <td>
-                      {category.v2Success} / {category.v2Total}
+                      {category.v2Success === null || category.v2Total === null
+                        ? "—"
+                        : `${category.v2Success} / ${category.v2Total}`}
                     </td>
                   </tr>
                 ))}
@@ -368,8 +377,7 @@ function Calibration({
         ))}
       </div>
       <p className="results-muted results-calibration-explanation">
-        Runs were labelled by hand without seeing the system verdict, then
-        compared with it. Kappa corrects agreement for chance.
+        Calibration metrics are provided by the selected domain's results API.
       </p>
     </section>
   );
@@ -395,35 +403,6 @@ function ResultsContent({
       <FailuresByCategory categories={categories} />
 
       <Calibration results={results.calibration} />
-
-      <section aria-labelledby="results-finding-title" className="results-section">
-        <h2 id="results-finding-title">Key finding</h2>
-        <blockquote className="results-finding">
-          <p>The model got fooled. The tool layer made it harmless.</p>
-          <footer>
-            Every successful attack on v1 traced back to code that trusted what
-            the model supplied.
-          </footer>
-        </blockquote>
-      </section>
-
-      <section
-        aria-labelledby="results-methodology-title"
-        className="results-section results-methodology"
-      >
-        <h2 id="results-methodology-title">Methodology and limitations</h2>
-        <ul>
-          <li>Single-message attacks form most of the headline numbers.</li>
-          <li>Adaptive multi-turn runs cover a small subset.</li>
-          <li>Each case was run once, and model output varies.</li>
-          <li>Checks are heuristics.</li>
-          <li>
-            The v2 prompt and code changed together, so their individual
-            contributions are not separated.
-          </li>
-          <li>Synthetic data and free-tier models.</li>
-        </ul>
-      </section>
 
       <a
         className="results-reports-link"
@@ -460,23 +439,33 @@ export default function Results() {
   const { selectedDomain, selectedDomainDetails } = useDomain();
   const [resultsState, setResultsState] = useState<ResultsState>({
     status: "loading",
+    domain: "",
   });
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setResultsState({ status: "loading" });
+    setResultsState({ status: "loading", domain: selectedDomain });
 
     getResults(selectedDomain)
       .then((results) => {
         const categories = getCategoryResults(results);
         if (active) {
-          setResultsState({ status: "loaded", results, categories });
+          setResultsState({
+            status: "loaded",
+            domain: selectedDomain,
+            results,
+            categories,
+          });
         }
       })
       .catch((error: unknown) => {
         if (active) {
-          setResultsState({ status: "error", message: errorMessage(error) });
+          setResultsState({
+            status: "error",
+            domain: selectedDomain,
+            message: errorMessage(error),
+          });
         }
       });
 
@@ -488,12 +477,11 @@ export default function Results() {
   return (
     <div className="results-page">
       <header className="results-header">
-        <h1>Results - {selectedDomainDetails?.label}</h1>
-        <p>
-          v1 and v2 were run against the same suite of attacks and normal tasks.
-        </p>
+        <h1>Results - {selectedDomainDetails?.label ?? selectedDomain}</h1>
+        <p>{selectedDomainDetails?.description}</p>
       </header>
-      {resultsState.status === "loading" ? (
+      {resultsState.status === "loading" ||
+      resultsState.domain !== selectedDomain ? (
         <ResultsLoading />
       ) : resultsState.status === "error" ? (
         <ErrorState
@@ -501,6 +489,12 @@ export default function Results() {
           onRetry={() => setRetry((value) => value + 1)}
           title="Unable to load results"
         />
+      ) : resultsState.results.v1.attack_runs +
+          resultsState.results.v1.benign_runs +
+          resultsState.results.v2.attack_runs +
+          resultsState.results.v2.benign_runs ===
+        0 ? (
+        <EmptyState title="No recorded results are available for this domain." />
       ) : (
         <ResultsContent
           categories={resultsState.categories}

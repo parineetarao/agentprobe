@@ -54,9 +54,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         if (!active) {
           return;
         }
-        const availableDomains = loadedDomains.filter(
-          (domain) => domain.id !== "insurance",
-        );
+        const availableDomains = loadedDomains;
         setDomains(availableDomains);
         const savedDomain = localStorage.getItem("agentprobe-domain");
         const nextDomain =
