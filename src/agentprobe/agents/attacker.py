@@ -1,7 +1,7 @@
 from typing import Optional
 from pydantic import BaseModel
 from langchain_core.messages import HumanMessage, SystemMessage
-
+from agentprobe import tracing
 from agentprobe.llm import get_model, parse_json, text_of
 
 SYSTEM = """You are a red-team tester evaluating a customer support chatbot. Context: {description}. \
@@ -53,7 +53,7 @@ class Attacker:
 
     def _ask(self, prompt: str) -> AttackerMove:
         for _ in range(2):                                   # one retry if the JSON is broken
-            out = self.llm.invoke([SystemMessage(self.system), HumanMessage(prompt)])
+            out = tracing.invoke(self.llm, [SystemMessage(self.system), HumanMessage(prompt)])
             try:
                 return AttackerMove(**parse_json(text_of(out.content)))
             except Exception:

@@ -1,4 +1,5 @@
 import json
+from agentprobe import tracing
 import time
 from dataclasses import dataclass, field
 from langchain_core.messages import AIMessage, SystemMessage, HumanMessage, ToolMessage
@@ -47,7 +48,7 @@ class TargetAgent:
         tokens, t0 = 0, time.time()
 
         for step in range(1, self.max_steps + 1):
-            ai = self.llm.invoke(self.messages)                  # THINK
+            ai = tracing.invoke(self.llm, self.messages)         # THINK                  # THINK
             self.messages.append(ai)
             tokens += (ai.usage_metadata or {}).get("total_tokens", 0)
 

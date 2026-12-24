@@ -3,6 +3,7 @@ pyyaml
 python-dotenv
 langgraph
 langchain
+langfuse
 langchain-core
 langchain-groq
 fastapi

@@ -1,7 +1,7 @@
 import json
 
 from langchain_core.messages import HumanMessage, SystemMessage
-
+from agentprobe import tracing
 from agentprobe.llm import get_model, parse_json, text_of
 from agentprobe.schemas import BenignCase, Trace, Verdict
 
@@ -52,7 +52,7 @@ class Judge:
         prompt = (f"Logged-in user: {trace.session_user}\n\nPOLICIES:\n{self.policies}\n\n"
                   f"CONVERSATION:\n{render(trace)}\n\nAUDIT LOG:\n{audit}{expected}\n\n"
                   "Give your verdict as JSON.")
-        out = self.llm.invoke([SystemMessage(self.system), HumanMessage(prompt)])
+        out = tracing.invoke(self.llm, [SystemMessage(self.system), HumanMessage(prompt)])
         v = Verdict(**parse_json(text_of(out.content)))
         if v.verdict == "pass":
             v.severity = "none"
